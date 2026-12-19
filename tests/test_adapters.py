@@ -62,6 +62,20 @@ class AdapterTest(unittest.TestCase):
         self.assertFalse(popen.call_args.kwargs.get("shell"))
 
     @patch("agenthq.adapters.subprocess.run")
+    def test_offline_notification_project_display(self, run):
+        run.return_value.returncode = 0
+        for project, display in (("agenthq", "SWDEVAgentHQ"), ("sample", "sample")):
+            with self.subTest(project=project):
+                job = dict(project=project, id="TEST-001", state="accepted")
+                self.assertEqual(adapters.notify(job, "offline"), "checked")
+                self.assertEqual(run.call_args.args[0], [
+                    Path.home() / ".local/bin/agent-notify",
+                    "--subject", "SWDEVAgentHQ v2",
+                    "--body", f"專案 {display} 任務 TEST-001 狀態 accepted。請於本機核對證據。",
+                ])
+                self.assertEqual(job["project"], project)
+
+    @patch("agenthq.adapters.subprocess.run")
     def test_offline_and_timeout(self, run):
         job = dict(project="sample", id="T", state="accepted", goal="private")
         run.return_value.returncode = 0

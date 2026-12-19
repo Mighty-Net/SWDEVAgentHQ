@@ -13,7 +13,7 @@ units=$HOME/.config/systemd/user
 unit=$units/agenthq-v2.service
 for path in "$base" "$state" "$unit"; do
     if [ -e "$path" ] || [ -L "$path" ]; then
-        echo "Existing AgentHQ v2 installation or data, review before proceeding." >&2
+        echo "Existing SWDEVAgentHQ v2 installation or data, review before proceeding." >&2
         exit 2
     fi
 done

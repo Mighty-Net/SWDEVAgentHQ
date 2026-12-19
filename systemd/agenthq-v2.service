@@ -1,5 +1,5 @@
 [Unit]
-Description=AgentHQ v2 explicit task worker
+Description=SWDEVAgentHQ v2 explicit task worker
 StartLimitIntervalSec=300
 StartLimitBurst=4
 

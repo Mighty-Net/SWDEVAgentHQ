@@ -1,5 +1,13 @@
 # 工作看板
 
+## HQ-002 · SWDEVAgentHQ 更名
+
+2026-12-19 16:20 +08，主管確認 HQ-001 程序已退出、結案與通知處理已有紀錄，工作區無該輪開發者。起點為乾淨的 `main` 提交 `1983e9e`，與遠端一致。依 Scott 指示，將 AgentHQ 正式更名為 SWDEVAgentHQ。原私有倉庫 `Mighty-Net/agenthq` 已原地更名為 [Mighty-Net/SWDEVAgentHQ](https://github.com/Mighty-Net/SWDEVAgentHQ)，倉庫 ID、可見性與原提交均已核對，SSH origin 已更新。
+
+本機登記沿用 `agenthq`，新入口 `~/projects/SWDEVAgentHQ` 指向 `~/projects/agenthq`。Python 匯入、CLI、服務名稱、資料目錄及任務 ID 不變。帳號文件、記憶和狀態顯示已同步。既有服務保留安裝時的快照與單元描述，共用通知工具只對舊版狀態通知範本轉換顯示名稱。未重裝、停服或寄信。
+
+本次限更名。全端負責顯示與相容測試，DevOps 核對安裝快照，獨立 QA 驗證固定提交及帳號工具。主管僅在驗收通過且遠端基準未變後正常推送。各階段結果與主機證據見本機 HQ-002 工作單及 `runs/HQ-002/`。下方保留原始交接用名。
+
 ## HQ-001 · AgentHQ v2.0
 
 使用者已授權交付通用背景執行器、跨角色異常排除、自動部署和自動回退。主管負責，獨立 QA 先訂驗收計畫，全端與 DevOps 各自交付。不改動 LineSight 正式站。專案初始狀態為規劃，實際進度由主管按里程碑更新。任務外層監督及最終通知使用本機 runs/HQ-001。重啟前核對程序、工作單與外部副作用，避免重複執行。

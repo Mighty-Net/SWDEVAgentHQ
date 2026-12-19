@@ -1,4 +1,4 @@
-# AgentHQ 開發與交接
+# SWDEVAgentHQ 開發與交接
 
 依序讀取帳號 ~/.config/ai-agent/AGENTS.md、POLICY.md、OWNER.md、ORGANIZATION.md、DELIVERY.md、角色指引、MISSION.md 及 docs/WORK.md。需求與實際狀態以任務原文、版本和證據核對。新會話或壓縮後重新讀取。禁止在專案內記錄真實憑證、完整日誌、郵件地址及個人影像。
 

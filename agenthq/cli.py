@@ -1,4 +1,4 @@
-"""JSON command-line interface for the AgentHQ v2 queue."""
+"""JSON command-line interface for the SWDEVAgentHQ v2 queue."""
 import argparse
 import json
 import math
@@ -11,7 +11,8 @@ from .core import Queue, SCENARIOS
 
 
 def parser():
-    root = argparse.ArgumentParser(prog="python3 -m agenthq", allow_abbrev=False)
+    root = argparse.ArgumentParser(prog="python3 -m agenthq",
+                                   description="SWDEVAgentHQ v2 工作佇列", allow_abbrev=False)
     root.add_argument("--home", type=Path, help="獨立資料目錄，預設 ~/.local/share/agenthq-v2")
     commands = root.add_subparsers(dest="action", required=True)
 

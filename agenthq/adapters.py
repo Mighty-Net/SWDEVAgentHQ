@@ -10,6 +10,7 @@ import tempfile
 import uuid
 
 SCHEMA = Path(__file__).resolve().with_name("response.json")
+PRODUCT_NAME = "SWDEVAgentHQ"
 ROLES = {
     "plan": "Independent QA planner. Specify concrete tests and expected values in artifact.",
     "develop": "Engineer. Produce the complete requested file as artifact, without fences or explanations. Address prior defects.",
@@ -140,8 +141,9 @@ def notify(job: dict, mode: str) -> str:
     """Caller must persist intent and check project AND task authorization first."""
     if mode not in ("agent-notify", "offline"):
         raise ValueError("unsupported notification mode")
-    args = [Path.home() / ".local/bin/agent-notify", "--subject", "AgentHQ v2",
-            "--body", f"專案 {job['project']} 任務 {job['id']} 狀態 {job['state']}。請於本機核對證據。"]
+    project = PRODUCT_NAME if job["project"] == "agenthq" else job["project"]
+    args = [Path.home() / ".local/bin/agent-notify", "--subject", f"{PRODUCT_NAME} v2",
+            "--body", f"專案 {project} 任務 {job['id']} 狀態 {job['state']}。請於本機核對證據。"]
     if mode == "agent-notify":
         args.append("--send")
     try:

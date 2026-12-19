@@ -1,4 +1,4 @@
-"""AgentHQ private queue. All scheduling decisions use a short SQLite write transaction."""
+"""SWDEVAgentHQ private queue. All scheduling decisions use a short SQLite write transaction."""
 from __future__ import annotations
 
 import hashlib

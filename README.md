@@ -1,6 +1,10 @@
-# AgentHQ v2.0
+# SWDEVAgentHQ v2.0
 
 在 Linux 使用者帳號內接收明確授權的工作，將計畫、產物、審查、驗收和主管決定寫入 SQLite WAL。交付 CLI 結束後，常駐 worker 會繼續工作。發布模組另有獨立的鎖、映像核對、切流與回退紀錄。
+
+SWDEVAgentHQ 原名 AgentHQ。私有倉庫 [Mighty-Net/SWDEVAgentHQ](https://github.com/Mighty-Net/SWDEVAgentHQ) 保留完整提交歷史。
+
+既有工作區 `~/projects/agenthq`、專案代號 `agenthq`、Python 匯入 `import agenthq`、CLI `python3 -m agenthq` 和 systemd 使用者單元 `agenthq-v2.service` 仍可使用。既有任務 ID、安裝路徑 `~/.local/lib/agenthq-v2` 和資料目錄 `~/.local/share/agenthq-v2` 照常沿用。
 
 - [CLI 與故障處置](docs/CLI.md) · [隔離發布與回退](docs/RELEASE.md)
 - [驗收計畫](qa/PLAN.md) · [交接](docs/WORK.md) · [任務目標](MISSION.md)
