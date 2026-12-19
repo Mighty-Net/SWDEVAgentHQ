@@ -1,0 +1,28 @@
+{
+  "project": "LineSight",
+  "enabled": false,
+  "target": "isolated-test-only",
+  "routing": {
+    "active": "blue",
+    "candidate": "green",
+    "bind": "127.0.0.1",
+    "readiness": "/ready",
+    "flow": "/",
+    "monitor": ["/", "/ready", "/"]
+  },
+  "workloads": {
+    "replicate": ["web"],
+    "keep_singleton": ["scheduler", "queue-worker"],
+    "camera_input": "synthetic"
+  },
+  "blue": {"commit": null, "source": null, "image": null},
+  "green": {"commit": null, "source": null, "image": null},
+  "approved_qa_digest": null,
+  "protection": {
+    "compatible": false,
+    "backup_digest": null,
+    "web_only": false
+  },
+  "allow_migration": false,
+  "allow_data_restore": false
+}

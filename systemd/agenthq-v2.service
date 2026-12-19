@@ -1,0 +1,26 @@
+[Unit]
+Description=AgentHQ v2 explicit task worker
+StartLimitIntervalSec=300
+StartLimitBurst=4
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/lib/agenthq-v2/current
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONNOUSERSITE=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m agenthq --home %h/.local/share/agenthq-v2 worker
+Restart=on-failure
+RestartSec=5
+UMask=0077
+KillMode=control-group
+TimeoutStopSec=30
+NoNewPrivileges=yes
+TasksMax=256
+MemoryMax=2G
+CPUQuota=150%
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=default.target
