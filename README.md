@@ -4,7 +4,7 @@
 
 SWDEVAgentHQ 原名 AgentHQ。私有倉庫 [Mighty-Net/SWDEVAgentHQ](https://github.com/Mighty-Net/SWDEVAgentHQ) 保留完整提交歷史。
 
-既有工作區 `~/projects/agenthq`、專案代號 `agenthq`、Python 匯入 `import agenthq`、CLI `python3 -m agenthq` 和 systemd 使用者單元 `agenthq-v2.service` 仍可使用。既有任務 ID、安裝路徑 `~/.local/lib/agenthq-v2` 和資料目錄 `~/.local/share/agenthq-v2` 照常沿用。
+本機專案根目錄為 `~/projects/SWDEVAgentHQ`。目錄內的 `agenthq/` 是 Python 套件。專案代號 `agenthq`、Python 匯入 `import agenthq`、CLI `python3 -m agenthq` 和 systemd 使用者單元 `agenthq-v2.service` 維持相容。既有任務 ID、安裝路徑 `~/.local/lib/agenthq-v2` 和資料目錄 `~/.local/share/agenthq-v2` 照常沿用。
 
 - [CLI 與故障處置](docs/CLI.md) · [隔離發布與回退](docs/RELEASE.md)
 - [驗收計畫](qa/PLAN.md) · [交接](docs/WORK.md) · [任務目標](MISSION.md)
