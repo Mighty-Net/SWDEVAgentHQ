@@ -2,7 +2,7 @@
 
 在 Linux 使用者帳號內接收明確授權的工作，將計畫、產物、審查、驗收和主管決定寫入 SQLite WAL。交付 CLI 結束後，常駐 worker 會繼續工作。發布模組另有獨立的鎖、映像核對、切流與回退紀錄。
 
-SWDEVAgentHQ 原名 AgentHQ。私有倉庫 [Mighty-Net/SWDEVAgentHQ](https://github.com/Mighty-Net/SWDEVAgentHQ) 保留完整提交歷史。
+SWDEVAgentHQ 原名 AgentHQ。倉庫 [Mighty-Net/SWDEVAgentHQ](https://github.com/Mighty-Net/SWDEVAgentHQ) 保留完整提交歷史。
 
 本機專案根目錄為 `~/projects/SWDEVAgentHQ`。目錄內的 `agenthq/` 是 Python 套件。專案代號 `agenthq`、Python 匯入 `import agenthq`、CLI `python3 -m agenthq` 和 systemd 使用者單元 `agenthq-v2.service` 維持相容。既有任務 ID、安裝路徑 `~/.local/lib/agenthq-v2` 和資料目錄 `~/.local/share/agenthq-v2` 照常沿用。
 
@@ -87,3 +87,7 @@ python3 -m unittest -v qa.test_queue
 ```
 
 上述指令使用本機測試資源。真模型及 Docker 故障矩陣須分開執行，詳見發布文件。自動回退只恢復 HTTP 路由，資料回復需另行授權。
+
+## 授權
+
+本專案採用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)。此授權在 MIT 條款基礎上加入第 2 條，排除授權所定義的 Anthropic、關係企業及相關人員與系統，並要求再散布、再授權與衍生作品繼續遵守第 2 條。
