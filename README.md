@@ -2,9 +2,23 @@
 
 在 Linux 使用者帳號內接收明確授權的工作，將計畫、產物、審查、驗收和主管決定寫入 SQLite WAL。交付 CLI 結束後，常駐 worker 會繼續工作。發布模組另有獨立的鎖、映像核對、切流與回退紀錄。
 
-SWDEVAgentHQ 原名 AgentHQ。倉庫 [Mighty-Net/SWDEVAgentHQ](https://github.com/Mighty-Net/SWDEVAgentHQ) 保留完整提交歷史。
+## Fork 後，讓 AI 按你的團隊習慣調整
 
-本機專案根目錄為 `~/projects/SWDEVAgentHQ`。目錄內的 `agenthq/` 是 Python 套件。專案代號 `agenthq`、Python 匯入 `import agenthq`、CLI `python3 -m agenthq` 和 systemd 使用者單元 `agenthq-v2.service` 維持相容。既有任務 ID、安裝路徑 `~/.local/lib/agenthq-v2` 和資料目錄 `~/.local/share/agenthq-v2` 照常沿用。
+在你的 Fork 根目錄開啟能讀取程式碼的 AI 助手。把下面這段貼給它，將第二句換成你的工作方式即可。
+
+> 先讀 `AGENTS.md` 和 `docs/CUSTOMIZE.md`，核對目前分支與未提交變更。
+> 我們每個專案同時只執行一個步驟，QA 通過後由我核准，暫時不寄信。
+> 先找現有參數能做到的部分，給我可重跑的離線範例。需要改程式時，列出要動的檔案、理由、測試和回復方式。只問會影響實作的缺漏，先不要安裝服務、呼叫真實模型或發布。
+
+[AI 接手規則](AGENTS.md) · [客製化指南與實測範例](docs/CUSTOMIZE.md)
+
+只想試跑可直接往下看。離線範例可在任意簽出目錄執行，無須原團隊的帳號設定或派工工具。
+
+## 專案與目錄
+
+SWDEVAgentHQ 原名 AgentHQ。上游倉庫 [Mighty-Net/SWDEVAgentHQ](https://github.com/Mighty-Net/SWDEVAgentHQ) 保留完整提交歷史。
+
+以下以 `~/projects/SWDEVAgentHQ` 為簽出目錄範例。目錄內的 `agenthq/` 是 Python 套件。專案代號 `agenthq`、Python 匯入 `import agenthq`、CLI `python3 -m agenthq` 和 systemd 使用者單元 `agenthq-v2.service` 維持相容。既有任務 ID、安裝路徑 `~/.local/lib/agenthq-v2` 和資料目錄 `~/.local/share/agenthq-v2` 照常沿用。
 
 - [CLI 與故障處置](docs/CLI.md) · [隔離發布與回退](docs/RELEASE.md)
 - [驗收計畫](qa/PLAN.md) · [交接](docs/WORK.md) · [任務目標](MISSION.md)
