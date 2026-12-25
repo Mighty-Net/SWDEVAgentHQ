@@ -11,6 +11,27 @@ from agenthq import adapters
 
 
 class AdapterTest(unittest.TestCase):
+    @patch("agenthq.adapters._run")
+    def test_role_context_separates_qa_plan_and_prior_version(self, run):
+        run.return_value = dict(verdict="PASS", artifact="new")
+        context = {"plan": {"artifact": "qa-plan", "evidence": "plan-private"},
+                   "develop": {"artifact": "candidate", "version": "now", "workspace": "private"},
+                   "qa": {"version": "old", "verdict": "PASS", "evidence": "stale"},
+                   "review": {"artifact": "review-private", "version": "now", "evidence": "facts"},
+                   "_incident": {"version": "now", "cause": "adapter_error",
+                                 "owner": "devops", "evidence": "adapter_error (private)"},
+                   "_regressions": [{"number": 8, "version": "old", "evidence": "case-8",
+                                     "session": "private"}]}
+        for role in ("develop", "qa"):
+            adapters.execute(role, {"version": "now"}, context, Path("."), 5)
+            prompt = run.call_args.args[0]
+            prior = json.loads(prompt.splitlines()[-1])["prior"]
+            self.assertEqual("plan" in prior, role == "qa")
+            self.assertNotIn("qa", prior)
+            self.assertNotIn("private", json.dumps({k: v for k, v in prior.items() if k != "plan"}))
+            self.assertEqual(prior["develop"]["artifact"], "candidate")
+            self.assertEqual(prior["_regressions"], [{"number": 8, "version": "old", "evidence": "case-8"}])
+
     def test_build_is_data_only(self):
         with tempfile.TemporaryDirectory() as d:
             flag = Path(d) / "not-created"

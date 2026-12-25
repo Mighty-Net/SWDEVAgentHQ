@@ -1,5 +1,9 @@
 # 工作看板
 
+## HQ-129 · 交付與驗收
+
+2026-12-25，主管從 `9c99585` 另開 `task/HQ-129-DELIVERY`，整合[交付規則](DELIVERY.md)與[主管退件](CLI.md#人工決策與重驗)。背景佇列沿用原資料表。以合成工作單檢查人工與自動決策、版本隔離、重驗上限和舊單相容，測試入口見 [CLI](CLI.md) 及 `tests/test_core.py`、`tests/test_adapters.py`、`qa/test_queue.py`。獨立 QA 及推送讀回另記原單。範圍限原始碼及文件，未更新常駐服務。接手前核對簽出版本與實際安裝版本。
+
 ## HQ-002 · SWDEVAgentHQ 更名
 
 2026-12-19 16:20 +08，主管確認 HQ-001 程序已退出、結案與通知處理已有紀錄，工作區無該輪開發者。起點為乾淨的 `main` 提交 `1983e9e`，與遠端一致。依 Scott 指示，將 AgentHQ 正式更名為 SWDEVAgentHQ。原私有倉庫 `Mighty-Net/agenthq` 已原地更名為 [Mighty-Net/SWDEVAgentHQ](https://github.com/Mighty-Net/SWDEVAgentHQ)，倉庫 ID、可見性與原提交均已核對，SSH origin 已更新。

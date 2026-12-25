@@ -20,7 +20,7 @@ SWDEVAgentHQ 原名 AgentHQ。上游倉庫 [Mighty-Net/SWDEVAgentHQ](https://git
 
 以下以 `~/projects/SWDEVAgentHQ` 為簽出目錄範例。目錄內的 `agenthq/` 是 Python 套件。專案代號 `agenthq`、Python 匯入 `import agenthq`、CLI `python3 -m agenthq` 和 systemd 使用者單元 `agenthq-v2.service` 維持相容。既有任務 ID、安裝路徑 `~/.local/lib/agenthq-v2` 和資料目錄 `~/.local/share/agenthq-v2` 照常沿用。
 
-- [CLI 與故障處置](docs/CLI.md) · [隔離發布與回退](docs/RELEASE.md)
+- [交付與獨立驗收](docs/DELIVERY.md) · [CLI 與故障處置](docs/CLI.md) · [隔離發布與回退](docs/RELEASE.md)
 - [驗收計畫](qa/PLAN.md) · [交接](docs/WORK.md) · [任務目標](MISSION.md)
 
 ## 五分鐘離線試跑
@@ -39,7 +39,7 @@ python3 -m agenthq --home "$D" incidents DEMO
 python3 -m agenthq --home "$D" history DEMO
 ```
 
-用 `context DEMO` 取得各階段最新產物。此例會模擬建置失敗和 DevOps 接手，再進入 QA。相同 ID 與內容可安全重送。通知預設關閉。正式通知還需在建立專案時授權，結果未知要查證，禁止直接重送。
+用 `context DEMO` 取得計畫、當版結果和歷版缺陷索引。人工核准或退件先核對 `show` 的版本與 QA 輪次，見[人工決策](docs/CLI.md#人工決策與重驗)。此例會模擬建置失敗和 DevOps 接手，再進入 QA。相同 ID 與內容可安全重送。通知預設關閉。正式通知還需在建立專案時授權，結果未知要查證，禁止直接重送。
 
 ## 真實 Codex 與整合演練
 

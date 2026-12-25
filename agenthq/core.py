@@ -131,17 +131,34 @@ def _terminal(db, job, state):
 
 
 def _context(db, job_id):
+    version = _job(db, job_id)["version"]
     context = {}
     for row in db.execute(
-        "SELECT stage,details,version,artifact FROM history JOIN results USING(seq) "
-        "WHERE id=? ORDER BY seq", (job_id,)
+        "SELECT seq,stage,details,version,qa_round,artifact FROM history JOIN results USING(seq) "
+        "WHERE id=? AND (stage='plan' OR version=?) ORDER BY seq", (job_id, version)
     ):
         context[row["stage"]] = dict(json.loads(row["details"]), version=row["version"],
-                                     artifact=row["artifact"])
-    incident = db.execute("SELECT * FROM incidents WHERE id=? AND state='open' "
-                          "ORDER BY number DESC LIMIT 1", (job_id,)).fetchone()
+                                     artifact=row["artifact"], seq=row["seq"], qa_round=row["qa_round"])
+    # A manager's return invalidates even a same-version PASS until the next QA result.
+    qa = context.get("qa")
+    approval = context.get("approve")
+    if qa:
+        if approval and approval["seq"] < qa["seq"]:
+            del context["approve"]
+        elif (approval and approval["verdict"] != "PASS") or db.execute(
+            "SELECT 1 FROM history WHERE id=? AND seq>? AND event='returned'", (job_id, qa["seq"])
+        ).fetchone():
+            del context["qa"]
+    incident = db.execute("SELECT * FROM incidents WHERE id=? AND version=? AND state='open' "
+                          "ORDER BY number DESC LIMIT 1", (job_id, version)).fetchone()
     if incident:
         context["_incident"] = dict(incident)
+    regressions = db.execute(
+        "SELECT number,stage,version,cause,evidence,state FROM incidents WHERE id=? AND version!=? "
+        "AND cause IN ('product_defect','build_defect') ORDER BY number", (job_id, version)
+    ).fetchall()
+    if regressions:
+        context["_regressions"] = [dict(row) for row in regressions]
     return context
 
 
@@ -267,10 +284,10 @@ class Queue:
     def context(self, job_id):
         with self._connection() as db:
             db.execute("BEGIN")
-            _job(db, job_id)
             return _context(db, job_id)
 
-    def control(self, job_id, action, *, priority=None, version=None, evidence=None):
+    def control(self, job_id, action, *, priority=None, version=None, evidence=None,
+                reason=None, qa_round=None):
         with self._connection(True) as db:
             job = _job(db, job_id)
             state = job["state"]
@@ -290,14 +307,32 @@ class Queue:
             elif action == "priority":
                 _change(db, job, priority=_integer(priority, -100, 100))
                 _event(db, job, "priority", priority=priority)
-            elif action == "approve":
-                _check(state == "review" and job["version"] == version, "需同版 QA 通過並等待主管審查")
+            elif action in ("approve", "return"):
+                _check(state == "review" and job["stage"] == "approve" and job["approval"] == "manual"
+                       and job["version"] == version, "需同版 QA 通過並等待主管審查")
+                _text(evidence)
+                if action == "return" or qa_round is not None or db.execute(
+                    "SELECT 1 FROM history WHERE id=? AND version=? AND event='returned'",
+                    (job_id, version)
+                ).fetchone():
+                    _check(_integer(qa_round, 1, 3) == job["qa_round"], "主管決定的 QA 輪次不符")
                 context = _context(db, job_id)
-                _check(context["qa"]["version"] == version
+                qa = context.get("qa", {})
+                _check(qa.get("verdict") == "PASS" and qa["qa_round"] == job["qa_round"]
+                       and all(context.get(s, {}).get("verdict") == "PASS"
+                               for s in ("develop", "review", "build"))
                        and hashlib.sha256(context["develop"]["artifact"].encode()).hexdigest() == version,
-                       "產物或 QA 版本不符")
-                _event(db, job, "approved", evidence=_text(evidence), actor="manager")
-                _terminal(db, job, "accepted")
+                       "產物或同輪驗證不符")
+                if action == "return":
+                    _check(reason in ("defect", "evidence"), "退件需指定缺陷或證據不足")
+                    verdict = "FAIL" if reason == "defect" else "BLOCKED"
+                    seq = _event(db, job, "returned", actor="manager", reason=reason, evidence=evidence)
+                else:
+                    _check(reason is None, "核准不接受退件原因")
+                    verdict = "PASS"
+                    seq = _event(db, job, "approved", actor="manager", evidence=evidence)
+                self._record_retest(db, job, seq, verdict)
+                self._route(db, job, verdict, evidence)
             else:
                 raise ValueError("未支援的動作")
         return self.show(job_id)
@@ -410,7 +445,7 @@ class Queue:
             _change(db, job, version=digest, round=job["round"] + 1)
         if stage == "supplement" and result["verdict"] == "PASS":
             for previous in db.execute(
-                "SELECT details FROM history WHERE id=? AND event='result' AND version=?",
+                "SELECT details FROM history WHERE id=? AND event IN ('result','returned') AND version=?",
                 (job["id"], job["version"])
             ):
                 if json.loads(previous[0])["evidence"].strip() == result["evidence"].strip():
@@ -430,6 +465,11 @@ class Queue:
             fix = f"#{seq} {stage} {result['evidence']}"
             db.execute("UPDATE incidents SET fix=? WHERE id=? AND state='open' AND owner=? AND fix=''",
                        (fix, job["id"], ROLES[stage]))
+        Queue._record_retest(db, job, seq, verdict)
+
+    @staticmethod
+    def _record_retest(db, job, seq, verdict):
+        stage = job["stage"]
         # Report negative retests too. Every failed retest gets its own linked incident.
         retest = f"#{seq} {stage} {verdict} {job['version']}"
         db.execute(
@@ -494,7 +534,8 @@ class Queue:
         with self._connection(True) as db:
             job = _job(db, attempt["id"])
             now = time.time()
-            if not job["token"] or job["token"] != attempt["token"] or job["lease_until"] <= now:
+            if (not job["token"] or job["lease_until"] <= now
+                    or any(job[k] != attempt.get(k) for k in ("token", "version", "stage", "qa_round"))):
                 return False
             _change(db, job, token=None, lease_until=0)
             if job["state"] != "running":

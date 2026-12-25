@@ -125,6 +125,112 @@ class QueueCase(unittest.TestCase):
         self.drain()
         self.assertEqual(self.q.show("b")["state"], "accepted")
 
+    def test_manual_defect_new_version_and_regression_reference(self):
+        self.submit(approval="manual")
+        self.drain()
+        old = self.q.show("x")["version"]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(["--home", str(self.home), "return", "x", "--version", old,
+                                   "--qa-round", "1", "--reason", "defect", "--evidence", "case-4"]), 0)
+        self.assertNotIn("qa", self.q.context("x"))
+        self.q = Queue(self.home)
+        self.q.run_once()
+        current = self.q.context("x")
+        self.assertEqual(set(current), {"plan", "develop", "_regressions"})
+        self.assertNotEqual(current["develop"]["version"], old)
+        defect, = current["_regressions"]
+        self.assertEqual((defect["version"], defect["evidence"]), (old, "case-4"))
+        self.assertEqual(defect["number"], self.q.incidents("x")[0]["number"])
+        self.drain()
+        job = self.q.show("x")
+        self.assertEqual((job["round"], job["qa_round"]), (2, 2))
+        with self.assertRaises(ValueError):
+            self.q.control("x", "approve", version=old, evidence="late")
+        self.q.control("x", "approve", version=job["version"], qa_round=2, evidence="verified case-4")
+        self.assertEqual(self.q.incidents("x")[0]["state"], "closed")
+        self.assertEqual([r["version"] for r in self.results() if r["stage"] == "qa"],
+                         [old, job["version"]])
+
+    def test_manual_supplement_fences_replayed_decisions_and_worker_results(self):
+        self.submit(approval="manual", notify="fake")
+        self.drain()
+        version = self.q.show("x")["version"]
+        request = dict(version=version, reason="evidence", qa_round=1, evidence="missing comparison")
+        for bad in (dict(reason="other"), dict(qa_round=2), dict(qa_round=None),
+                    dict(version="bad"), dict(evidence=" ")):
+            with self.assertRaises(ValueError):
+                self.q.control("x", "return", **dict(request, **bad))
+        self.q.control("x", "return", **request)
+        self.assertNotIn("qa", self.q.context("x"))
+        with self.assertRaises(ValueError):
+            self.q.control("x", "return", **request)
+        self.q.run_once()
+        job = self.q.claim()
+        self.assertEqual((job["stage"], job["qa_round"], job["version"]), ("qa", 1, version))
+        response = _fake("qa", job, {}, None, 60)
+        self.assertFalse(self.q.finish(dict(job, version="other"), "wrong", response))
+        self.assertTrue(self.q.finish(job, "current", response))
+        self.assertFalse(self.q.finish(job, "late", response))
+        with self.assertRaises(ValueError):
+            self.q.control("x", "return", **request)
+        for stale in (None, 1):
+            with self.assertRaises(ValueError):
+                self.q.control("x", "approve", version=version, qa_round=stale, evidence="stale")
+        self.assertEqual(self.q.effects("x"), [])
+        self.assertEqual(self.q.context("x")["qa"]["qa_round"], 2)
+        job = self.q.control("x", "approve", version=version, qa_round=2, evidence="checked")
+        self.assertEqual((job["state"], job["round"], job["qa_round"]), ("accepted", 1, 2))
+        self.assertEqual(len(self.q.effects("x")), 1)
+        self.assertEqual(self.q.incidents("x")[0]["state"], "closed")
+
+    def test_manual_third_return_stops_once(self):
+        self.submit(approval="manual", scenario="blocked", notify="fake")
+        self.drain()
+        version = self.q.show("x")["version"]
+        self.q.control("x", "return", version=version, reason="defect", evidence="case-1", qa_round=2)
+        self.drain()
+        decision = dict(version=self.q.show("x")["version"], reason="evidence", evidence="case-2", qa_round=3)
+        job = self.q.control("x", "return", **decision)
+        self.assertEqual((job["state"], job["qa_round"]), ("escalated", 3))
+        with self.assertRaises(ValueError):
+            self.q.control("x", "return", **decision)
+        self.drain()
+        self.assertEqual(len(self.q.effects("x")), 1)
+        self.assertNotIn("qa", self.q.context("x"))
+        self.assertEqual(len([e for e in self.results() if e["stage"] == "qa"]), 3)
+
+    def test_automatic_qa_failures_remain_traceable_after_revision(self):
+        self.submit(scenario="fail")
+        for _ in range(6):
+            self.q.run_once()
+        context = self.q.context("x")
+        self.assertEqual(set(context), {"plan", "develop", "_regressions"})
+        old = context["_regressions"][0]
+        self.assertEqual((old["stage"], old["cause"]), ("qa", "product_defect"))
+        self.assertNotEqual(old["version"], context["develop"]["version"])
+        self.drain()
+        self.assertEqual(self.q.context("x")["_regressions"][0]["state"], "closed")
+
+    def test_automatic_manager_supplement_replaces_rejected_pass(self):
+        def request_evidence(stage, job, context, *args):
+            response = _fake(stage, job, context, *args)
+            if stage == "approve" and job["qa_round"] == 1:
+                response.update(verdict="BLOCKED", evidence="missing comparison")
+            return response
+
+        self.submit()
+        with patch("agenthq.core._fake", side_effect=request_evidence):
+            for _ in range(6):
+                self.q.run_once()
+        self.assertNotIn("qa", self.q.context("x"))
+        self.q.run_once()
+        self.q.run_once()
+        context = self.q.context("x")
+        self.assertNotIn("approve", context)
+        self.assertEqual(context["qa"]["qa_round"], 2)
+        self.drain()
+        self.assertEqual(self.q.show("x")["state"], "accepted")
+
     def test_reclaim_fences_stale_result(self):
         self.submit()
         original = self.q.claim(lease=2)

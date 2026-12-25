@@ -26,7 +26,7 @@ python3 -m agenthq --home "$D" incidents DEMO-1
 此時 `state` 應為 `review`，`qa_round` 與 `round` 均為 2。核對最新產物、版本、測試及剩餘風險。確認接受時將 `show` 回傳的 `version` 放入 `VERSION` 再執行下列指令。不要把任務或模型產物交給 shell 求值。
 
 ```sh
-python3 -m agenthq --home "$D" approve DEMO-1 --version "$VERSION" --evidence '核對新版合成結果與獨立 QA 紀錄'
+python3 -m agenthq --home "$D" approve DEMO-1 --version "$VERSION" --qa-round 2 --evidence '核對新版合成結果與獨立 QA 紀錄'
 python3 -m agenthq --home "$D" worker --drain
 python3 -m agenthq --home "$D" effects DEMO-1
 ```
@@ -47,7 +47,9 @@ python3 -m agenthq --home "$D" effects DEMO-1
 | --- | --- |
 | `list`、`show ID` | 排程概況、單筆授權與目前階段 |
 | `history ID` | 領取、租約恢復、分工、判定、版本及證據的時間序列 |
-| `context ID` | 各階段最近一次有效結果及最新未結事件 |
+| `context ID` | 原 QA 計畫、當版各階段結果、當版最新未結事件及歷版缺陷索引 |
+| `approve ID --version HASH --qa-round N --evidence TEXT` | 主管核對當版當輪結果後接受 |
+| `return ID --version HASH --qa-round N --reason defect\|evidence --evidence TEXT` | 主管指定退件原因，記錄可重現的缺陷或缺少的證據 |
 | `incidents ID` | 異常等級、原因、負責人、協作、主管決定、修復、重驗及結案 |
 | `priority ID N` | 調整下一次領取的優先順序 |
 | `pause ID`、`resume ID` | 暫停排程、恢復同一任務及原有計數 |
@@ -57,6 +59,16 @@ python3 -m agenthq --home "$D" effects DEMO-1
 暫停或取消後不領新步驟。已發出的請求可能仍會完成。回寫時如仍處於暫停或取消狀態，成果會被捨棄。恢復時若原執行尚在有效租約內可繼續該次嘗試。
 
 一般流程為 QA 計畫、工程、審查、建置、獨立 QA、主管核准。每次嘗試使用獨立的 `runs/專案/任務/序號-階段` 工作目錄。受驗版本取自工程產物 UTF-8 位元組的 SHA-256。各階段結果儲存於 SQLite，透過結構化資料交給下一角色。查核 `history` 中的 `seq` 可對應異常的修復與重驗。不同角色不得共用同一會話。
+
+### 人工決策與重驗
+
+只在 `--approval manual` 的 `state=review`、`stage=approve` 階段執行核准或退件。從 `show` 取出 `version` 和 `qa_round`，核對交付內容、審查、建置及同版 QA 通過證據後再決定。舊版 `approve` 可省略輪次，但同一版本經主管退件後必須指定，避免晚到的核准套用到下一輪。
+
+- `--reason defect` 退回工程，須交不同於歷次產物的新版，再次審查、建置及驗證。以 `context` 中的 `_regressions` 追查舊版、發現階段與缺陷證據，依 `number` 對照 `incidents` 的修正和重驗結果。
+- `--reason evidence` 沿用原產物，交由補件階段提供新證據，再交獨立 QA 同版重驗。工具能拒絕重複文字，證據是否充分仍由 QA 及主管核實。
+- 退件記為 `history` 的 `returned`，保留原始判定。`context` 會移除被退回的 QA 通過結果，重驗後才顯示新判定。只有 QA 作出判定才計一輪，主管退件不另扣次數。錯版、錯輪及重送均拒絕。第三輪退件直接升級，停止派工。
+
+模型只取得工作所需的欄位。QA 計畫限驗證、補件和主管階段使用。會話識別碼、工作目錄及其他角色的草稿不傳入提示。共享的證據欄僅填去敏、可供重驗的事實。模型審查與單檔格式檢查的結果只涵蓋實際檢查範圍，另需環境實測的項目應列為待驗。
 
 | 合成情境 `--scenario` | 處置與核對點 |
 | --- | --- |

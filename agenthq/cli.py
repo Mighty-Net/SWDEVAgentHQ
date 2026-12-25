@@ -46,10 +46,15 @@ def parser():
     priority = command("priority", "調整排程優先順序")
     priority.add_argument("id")
     priority.add_argument("priority", type=int)
-    approve = command("approve", "核准同版手動審查")
-    approve.add_argument("id")
-    approve.add_argument("--version", required=True)
-    approve.add_argument("--evidence", required=True)
+    for name, help_text in (("approve", "核准同版手動審查"), ("return", "主管退回缺陷或要求補證")):
+        decision = command(name, help_text)
+        decision.add_argument("id")
+        decision.add_argument("--version", required=True)
+        decision.add_argument("--qa-round", type=int, required=name == "return",
+                              help="show 顯示的 QA 輪次，退件或同版退件後核准必填")
+        decision.add_argument("--evidence", required=True)
+        if name == "return":
+            decision.add_argument("--reason", choices=("defect", "evidence"), required=True)
     reconcile = command("reconcile", "核對未知通知結果，不重送")
     reconcile.add_argument("id")
     reconcile.add_argument("--result", required=True, choices=("accepted", "failed"))
